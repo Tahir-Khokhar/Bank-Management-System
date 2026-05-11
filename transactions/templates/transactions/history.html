@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Transaction History - The World Bank{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <h2>Transaction History</h2>
+
+    {% if transactions %}
+        <div class="table-wrapper">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>From / To</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in transactions %}
+                    <tr>
+                        <td>{{ txn.timestamp|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <span class="badge badge-{{ txn.transaction_type|lower }}">
+                                {{ txn.get_transaction_type_display }}
+                            </span>
+                        </td>
+                        <td class="{% if txn.transaction_type == 'DEPOSIT' %}text-green{% elif txn.transaction_type == 'WITHDRAWAL' %}text-red{% else %}text-blue{% endif %}">
+                            {% if txn.transaction_type == 'DEPOSIT' %}+{% elif txn.transaction_type == 'WITHDRAWAL' %}-{% elif txn.sender == request.user.profile %}-{% else %}+{% endif %}
+                            ${{ txn.amount|floatformat:2 }}
+                        </td>
+                        <td>
+                            {% if txn.transaction_type == 'TRANSFER' %}
+                                {% if txn.sender == request.user.profile %}
+                                    To: {{ txn.receiver.user.get_full_name }}
+                                {% else %}
+                                    From: {{ txn.sender.user.get_full_name }}
+                                {% endif %}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ txn.description }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if transactions.has_other_pages %}
+        <div class="pagination">
+            {% if transactions.has_previous %}
+                <a href="?page={{ transactions.previous_page_number }}" class="btn btn-outline">&laquo; Previous</a>
+            {% endif %}
+            <span class="page-info">Page {{ transactions.number }} of {{ transactions.paginator.num_pages }}</span>
+            {% if transactions.has_next %}
+                <a href="?page={{ transactions.next_page_number }}" class="btn btn-outline">Next &raquo;</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+        <p class="empty-state">No transactions found.</p>
+    {% endif %}
+</div>
+{% endblock %}

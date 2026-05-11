@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - The World Bank{% endblock %}
+
+{% block content %}
+    <div class="dashboard">
+    <div class="dashboard-hero">
+        <div class="hero-left">
+            <h1>Welcome, {{ user.first_name }}!</h1>
+            <p class="hero-subtitle">Your account overview and banking services at a glance.</p>
+
+            <div class="hero-actions">
+                <a href="{% url 'transaction_history' %}" class="btn btn-outline">View Statements</a>
+                <a href="{% url 'transfer' %}" class="btn btn-primary">Pay Someone</a>
+            </div>
+        </div>
+
+        <div class="hero-right">
+            <div class="balance-ring">
+                <div class="balance-ring-inner">
+                    <div class="balance-ring-label">Available Balance</div>
+                    <div class="balance-ring-amount">${{ profile.balance|floatformat:2 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-grid">
+        <div class="card card-info">
+            <h3>Account Details</h3>
+            <p><strong>Account Number:</strong> {{ profile.account_number }}</p>
+            <p><strong>Name:</strong> {{ user.get_full_name }}</p>
+            <p><strong>Email:</strong> {{ user.email }}</p>
+            {% if profile.phone %}<p><strong>Phone:</strong> {{ profile.phone }}</p>{% endif %}
+        </div>
+
+        <div class="card card-balance">
+            <h3>Bank Services</h3>
+            <div class="services-grid">
+                <div class="service">
+                    <div class="service-icon">🧩</div>
+                    <div class="service-title">Debit Card</div>
+                    <div class="service-desc">Choose a worldwide card tier and buy in seconds.</div>
+                </div>
+                <div class="service">
+                    <div class="service-icon">📒</div>
+                    <div class="service-title">Checkbook</div>
+                    <div class="service-desc">Pick 20 / 50 / 100 checks and request instantly.</div>
+                </div>
+                <div class="service">
+                    <div class="service-icon">🧾</div>
+                    <div class="service-title">Statements</div>
+                    <div class="service-desc">Download transaction history.</div>
+                </div>
+                <div class="service">
+                    <div class="service-icon">🔒</div>
+                    <div class="service-title">Security</div>
+                    <div class="service-desc">View safety and login alerts.</div>
+                </div>
+            </div>
+
+            <div class="purchase-card">
+                <h3>Debit Card & Checkbook Store</h3>
+
+                <form method="post" action="{% url 'buy_service' %}" class="purchase-form">
+                    {% csrf_token %}
+
+                    <div class="purchase-form-grid">
+                        <div class="form-group">
+                            <label>Choose Service</label>
+                            <div class="radio-row">
+                                <label class="radio-pill">
+                                    <input type="radio" name="service_type" value="debit_card" checked>
+                                    <span>Debit Card</span>
+                                </label>
+                                <label class="radio-pill">
+                                    <input type="radio" name="service_type" value="checkbook">
+                                    <span>Checkbook</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="debit_card_page">Debit Card Page (Worldwide)</label>
+                            <select id="debit_card_page" name="debit_card_page" class="form-input" data-option-group="debit_card">
+                                <option value="1" selected>Page 1 — $10.00</option>
+                                <option value="2">Page 2 — $20.00</option>
+                                <option value="3">Page 3 — $35.00</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="checkbook_size">Checkbook Type</label>
+                            <select id="checkbook_size" name="checkbook_size" class="form-input" data-option-group="checkbook" style="display:none;">
+                                <option value="20" selected>20 checks — $5.00</option>
+                                <option value="50">50 checks — $12.00</option>
+                                <option value="100">100 checks — $20.00</option>
+                            </select>
+                        </div>
+
+                        <div class="purchase-cost-row">
+                            <div class="cost-pill">
+                                <span class="cost-label">Cost</span>
+                                <span class="cost-value" id="costValue">$10.00</span>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Buy</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const serviceRadios = document.querySelectorAll('input[name="service_type"]');
+            const debitSelect = document.getElementById('debit_card_page');
+            const checkbookSelect = document.getElementById('checkbook_size');
+            const costValue = document.getElementById('costValue');
+
+            const debitPrices = { "1": "$10.00", "2": "$20.00", "3": "$35.00" };
+            const checkPrices = { "20": "$5.00", "50": "$12.00", "100": "$20.00" };
+
+            function syncUI() {
+                const selected = document.querySelector('input[name="service_type"]:checked');
+                if (!selected) return;
+                const serviceType = selected.value;
+
+                if (serviceType === 'debit_card') {
+                    debitSelect.style.display = '';
+                    checkbookSelect.style.display = 'none';
+                    costValue.textContent = debitPrices[debitSelect.value] || '$0.00';
+                } else {
+                    debitSelect.style.display = 'none';
+                    checkbookSelect.style.display = '';
+                    costValue.textContent = checkPrices[checkbookSelect.value] || '$0.00';
+                }
+            }
+
+            serviceRadios.forEach(r => r.addEventListener('change', syncUI));
+            debitSelect.addEventListener('change', syncUI);
+            checkbookSelect.addEventListener('change', syncUI);
+
+            syncUI();
+        })();
+    </script>
+
+    <div class="quick-actions">
+
+
+        <h3>Quick Actions</h3>
+        <div class="action-buttons">
+            <a href="{% url 'deposit' %}" class="btn btn-success">💰 Deposit</a>
+            <a href="{% url 'withdraw' %}" class="btn btn-warning">🏧 Withdraw</a>
+            <a href="{% url 'transfer' %}" class="btn btn-primary">🔁 Transfer</a>
+        </div>
+
+        <div class="secondary-actions">
+            <div class="secondary-card">
+                <div class="secondary-title">Instant Notifications</div>
+                <div class="secondary-desc">Get alerts for deposits, withdrawals & transfers.</div>
+            </div>
+            <div class="secondary-card">
+                <div class="secondary-title">Mobile Payments</div>
+                <div class="secondary-desc">Make payments without cash using your account balance.</div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="card">
+        <h3>Recent Transactions</h3>
+        {% if recent_transactions %}
+            <div class="table-wrapper">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for txn in recent_transactions %}
+                        <tr>
+                            <td>{{ txn.timestamp|date:"M d, Y H:i" }}</td>
+                            <td>
+                                <span class="badge badge-{{ txn.transaction_type|lower }}">
+                                    {{ txn.get_transaction_type_display }}
+                                </span>
+                            </td>
+                            <td class="{% if txn.transaction_type == 'DEPOSIT' %}text-green{% elif txn.transaction_type == 'WITHDRAWAL' %}text-red{% else %}text-blue{% endif %}">
+                                {% if txn.transaction_type == 'DEPOSIT' %}+{% elif txn.transaction_type == 'WITHDRAWAL' %}-{% elif txn.sender == profile %}-{% else %}+{% endif %}
+                                ${{ txn.amount|floatformat:2 }}
+                            </td>
+                            <td>{{ txn.description }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <a href="{% url 'transaction_history' %}" class="btn btn-outline">View All Transactions</a>
+        {% else %}
+            <p class="empty-state">No transactions yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

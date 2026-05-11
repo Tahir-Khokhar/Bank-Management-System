@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Deposit - The World Bank{% endblock %}
+
+{% block content %}
+<div class="transaction-container">
+    <div class="transaction-card">
+        <h2>Deposit Funds</h2>
+        <p class="transaction-subtitle">Add money to your account</p>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div class="field-errors">
+                            {% for error in field.errors %}
+                                <span class="error-text">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-success btn-full">Deposit</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
